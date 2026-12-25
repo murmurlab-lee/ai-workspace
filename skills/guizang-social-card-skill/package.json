@@ -12,7 +12,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "playwright": "^1.60.0",
+    "playwright": "^1.66.1",
     "subset-font": "^2.9.0"
   },
   "type": "module"
