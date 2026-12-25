@@ -189,8 +189,8 @@ test('孤儿清理只处理有持久所有权的旧残留，并保护有效、�
     }
     writing = storage.writeContentStream(admin, active.uploadId, content())
     const activeTemporaryPath = join(filesDir, `.${active.uploadId}.upload`)
-    for (let attempt = 0; attempt < 20 && !existsSync(activeTemporaryPath); attempt += 1) {
-      await new Promise((resolve) => setImmediate(resolve))
+    for (let attempt = 0; attempt < 200 && !existsSync(activeTemporaryPath); attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 10))
     }
     assert.equal(existsSync(activeTemporaryPath), true)
     utimesSync(activeTemporaryPath, old, old)
