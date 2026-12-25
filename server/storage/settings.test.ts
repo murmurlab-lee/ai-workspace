@@ -82,16 +82,16 @@ test('P1-5 Windows 特殊路径经 Node 真实环境加载后无损还原', (t) 
   for (const target of targets) {
     const updated = updateEnvForStorageDirectory('APP_MODE=team\nATELIER_DATA_DIR=.data/team\n', target)
     assert.match(updated, /^ATELIER_STORAGE_DIR=base64url:[A-Za-z0-9_-]+$/m)
-    assert.equal(loadAppConfig(parseEnv(updated), directory).storageDir, resolve(target))
+    assert.equal(loadAppConfig(parseEnv(updated), directory).storageDir, resolve(directory, target))
     writeFileSync(environmentPath, updated)
     const loaded = spawnSync(process.execPath, ['--input-type=module', '--eval', loadScript, environmentPath], { encoding: 'utf8' })
     assert.equal(loaded.status, 0, loaded.stderr)
     const restored = loadAppConfig({ ATELIER_STORAGE_DIR: loaded.stdout }, directory)
-    assert.equal(restored.storageDir, resolve(target), 'process.loadEnvFile 与 loadAppConfig 的真实读回路径必须一致')
+    assert.equal(restored.storageDir, resolve(directory, target), 'process.loadEnvFile 与 loadAppConfig 的真实读回路径必须一致')
     assert.equal(restored.storageDir.includes('\n'), false)
   }
   const plain = String.raw`F:\legacy\files`
-  assert.equal(loadAppConfig({ ATELIER_STORAGE_DIR: plain }, directory).storageDir, resolve(plain), '手工普通路径配置保持兼容')
+  assert.equal(loadAppConfig({ ATELIER_STORAGE_DIR: plain }, directory).storageDir, resolve(directory, plain), '手工普通路径配置保持兼容')
 })
 
 test('P1-5 配置序列化失败时保留旧环境文件且不留下激活状态', (t) => {
