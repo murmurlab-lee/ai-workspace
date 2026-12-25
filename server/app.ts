@@ -117,7 +117,6 @@ export function createApplication(config: AppConfig, dependencies: AtelierApplic
     executionTimeoutMs: config.jobTimeoutMs,
   }) : null
   worker?.start()
-  let application: AtelierApplication | undefined
   const restart = () => {
     setTimeout(() => {
       if (!application) {
@@ -165,7 +164,7 @@ export function createApplication(config: AppConfig, dependencies: AtelierApplic
     next()
   })
   let closePromise: Promise<void> | undefined
-  application = {
+  const application: AtelierApplication = {
     server,
     close: () => {
       if (!closePromise) {

@@ -416,7 +416,7 @@ test('P1 Swiss 在 compose 后停止会归零阶段，接管 Worker 从头执行
   })
   const gateway = new LocalSkillWorkerGateway({ store, auth, workspace, storage })
   let renderCalls = 0
-  let executionIds: string[] = []
+  const executionIds: string[] = []
   let firstRender: (() => void) | undefined
   const firstRenderObserved = new Promise<void>((resolve) => { firstRender = resolve })
   const adapter = createSwissCardAdapter({

@@ -20,6 +20,7 @@ export function Modal({ title, eyebrow, children, onClose, wide = false, drawer 
   useEffect(() => {
     const token = Symbol('modal')
     const previousOverflow = document.body.style.overflow
+    const returnFocus = returnFocusRef.current
     modalStack.push(token)
     const onKey = (event: KeyboardEvent) => {
       if (modalStack.at(-1) !== token) return
@@ -42,7 +43,7 @@ export function Modal({ title, eyebrow, children, onClose, wide = false, drawer 
       if (index >= 0) modalStack.splice(index, 1)
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = previousOverflow
-      returnFocusRef.current?.focus()
+      returnFocus?.focus()
     }
   }, [])
 
