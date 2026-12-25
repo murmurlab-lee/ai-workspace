@@ -1,10 +1,72 @@
-# Atelier AI 工作台
+# Atelier AI Workspace
 
-设计事务所 AI 工作台的 Registry 驱动工作台。以项目空间组织任务，包含工作台、任务中心、成果库、Detail Atlas、个人工作站、成员权限、Skill 管理、API 接入、存储管理和团队额度等视图，Skill 列表、动态表单、任务流程、成果声明和额度估值由版本化 manifest 提供。Demo 模式保留无登录演示；Team 模式提供服务端账号、项目权限与 SQLite 业务数据。
+**面向设计工作室的轻量、可自部署 AI 工作台。** 用项目空间组织任务与成果，通过 Skill Registry 连接真实 Worker，并提供成员权限、Provider、本地存储和团队额度管理。
 
-当前正式版本为**版本三／`0.3.0`**。第四轮复核提出的 4 项 P1 与 1 项 P2 已完成本地修复和专项回归，覆盖在线备份一致性、Worker 停止与重试、心跳瞬断恢复及上传途中删除项目，逐条回复见 `REVIEW_RC1_TO_V3.md`。第三轮回复见 `REVIEW_V3_TO_RC1.md`，第一、二轮记录分别保留在 `REVIEW_V1_TO_V2.md`、`REVIEW_V2_TO_V3.md`。当前本地验收结果与发布边界见 `RELEASE_V3.md` 和 `OPEN_SOURCE_REVIEW.md`。远端 GitHub Actions、正式仓库标签与公开发布仍须在代码仓库中另行完成，本地正式包不替代这些外部步骤。
+[![正式版本](https://img.shields.io/github/v/release/murmurlab-lee/ai-workspace?display_name=tag&label=Release)](https://github.com/murmurlab-lee/ai-workspace/releases/latest)
+[![CI](https://github.com/murmurlab-lee/ai-workspace/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/murmurlab-lee/ai-workspace/actions/workflows/ci.yml)
+[![许可证](https://img.shields.io/badge/License-AGPL--3.0--only-green)](LICENSE)
+[![Node.js](https://img.shields.io/badge/Node.js-24%2B-339933?logo=node.js&logoColor=white)](#快速启动)
 
-## 本地运行
+**[下载 v3.0.0](https://github.com/murmurlab-lee/ai-workspace/releases/tag/v3.0.0) · [快速启动](#快速启动) · [发布说明](RELEASE_V3.md) · [功能边界](#当前边界)**
+
+## 主要能力
+
+- **项目协作**：项目空间、成员授权、任务、成果、提醒与团队额度。
+- **Skill Registry**：版本化 Manifest 驱动 Skill 列表、动态表单、任务流程和成果声明，不再是硬编码三选一。
+- **真实 Worker**：任务由服务端持久化，内置 Worker 可跨浏览器会话执行并恢复。
+- **两种运行模式**：Demo 无需登录即可体验；Team 提供服务端账号、项目权限与 SQLite 业务数据。
+- **可自部署**：默认本地文件存储，无需单独安装数据库；支持 Provider 配置、备份恢复和独立 Worker。
+- **发布可验证**：全量测试、生产构建、依赖审计、SBOM 和 GitHub Actions 均已接入。
+
+## 快速启动
+
+### 方式一：下载正式版（推荐）
+
+1. 安装 **Node.js 24 或更高版本**。
+2. 打开 **[v3.0.0 Release](https://github.com/murmurlab-lee/ai-workspace/releases/tag/v3.0.0)**，下载 `Atelier-AI-Workbench-v3.0.0.zip` 并解压。可使用附带的 `SHA256SUMS.txt` 核对文件完整性。
+3. 在包含 `package.json` 的目录打开终端，执行：
+
+   ```bash
+   npm ci
+   npm run dev
+   ```
+
+4. 打开终端输出的本地地址，默认进入 **Demo**。
+
+Demo 不需要 Python、API Key、OSS 或数据库服务。需要团队协作时，点击左下角绿色 **“点击启动工作台”**，按页面提示创建超级管理员并进入 Team。
+
+> Demo 用于本机体验。对外提供团队访问时，请按下方生产部署说明配置 Team 和 HTTPS，不要直接把 Demo 暴露到公网。
+
+### 方式二：克隆源码
+
+```bash
+git clone https://github.com/murmurlab-lee/ai-workspace.git
+cd ai-workspace
+npm ci
+npm run dev
+```
+
+### 按需安装真实 Worker 环境
+
+仅浏览 Demo 不需要额外依赖。运行真实 Skill 前再安装：
+
+- [Swiss Style 卡片：Node、Playwright 与 Chromium](#swiss-style-卡片运行环境按需安装)
+- [PDF、节点详图与照明：Python 3.11／3.12 及锁定依赖](#真实-worker-环境按需安装)
+- [独立 Worker 进程与鉴权配置](#可选独立-worker-进程)
+
+## 下载与文档
+
+| 内容 | 入口 |
+| --- | --- |
+| 正式源码包与 SHA-256 | [v3.0.0 Release](https://github.com/murmurlab-lee/ai-workspace/releases/tag/v3.0.0) |
+| 本版功能、验证结果与已知边界 | [发布说明](RELEASE_V3.md) |
+| 开源审校与第三方组件说明 | [OPEN_SOURCE_REVIEW.md](OPEN_SOURCE_REVIEW.md) |
+| 第三方许可证与 SBOM | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) · [sbom.cdx.json](sbom.cdx.json) |
+| 运行与部署问题 | [GitHub Issues](https://github.com/murmurlab-lee/ai-workspace/issues) |
+
+---
+
+## 详细运行与配置
 
 要求 **Node.js 24 或更高版本**。默认 Demo 不需要 Python、OSS、数据库服务或 API Key；SQLite 由 Node.js 内置能力自动初始化。
 
