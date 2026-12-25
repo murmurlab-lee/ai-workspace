@@ -7,7 +7,7 @@
 [![许可证](https://img.shields.io/badge/License-AGPL--3.0--only-green)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-24%2B-339933?logo=node.js&logoColor=white)](#快速启动)
 
-**[下载 v3.0.0](https://github.com/murmurlab-lee/ai-workspace/releases/tag/v3.0.0) · [快速启动](#快速启动) · [发布说明](RELEASE_V3.md) · [功能边界](#当前边界)**
+**[下载 v3.0.0](https://github.com/murmurlab-lee/ai-workspace/releases/tag/v3.0.0) · [产品总览](#产品总览) · [快速启动](#快速启动) · [系统结构](#系统结构) · [发布说明](RELEASE_V3.md)**
 
 ## 主要能力
 
@@ -17,6 +17,49 @@
 - **两种运行模式**：Demo 无需登录即可体验；Team 提供服务端账号、项目权限与 SQLite 业务数据。
 - **可自部署**：默认本地文件存储，无需单独安装数据库；支持 Provider 配置、备份恢复和独立 Worker。
 - **发布可验证**：全量测试、生产构建、依赖审计、SBOM 和 GitHub Actions 均已接入。
+
+## 产品总览
+
+核心使用链路是：**创建或进入项目 → 选择 Skill 并提交任务 → Worker 执行与回报进度 → 成果入库 → 按项目权限查看和下载**。
+
+| 维度 | 当前实现 |
+| --- | --- |
+| 使用入口 | 工作台、任务中心、成果库、Detail Atlas、个人工作站，以及成员、Skill、API、存储和额度管理。 |
+| 协作方式 | 管理员创建项目并授权成员；成员只能查看和操作自己被授权的项目。 |
+| 任务执行 | Manifest 定义动态表单、确认步骤、进度和成果声明；Team 任务由服务端队列与 Worker 执行。 |
+| 内置 Skill | 排期、Swiss Style 卡片、轻量化照明顾问、PDF 转 HTML、节点详图转 Rhino／GH。 |
+| 数据与成果 | Team 业务数据保存在 SQLite，文件默认保存在服务端本地目录；Demo 使用浏览器演示数据。 |
+| 管理边界 | 超级管理员负责成员与管理配置，管理员管理项目和日常资源，普通成员使用授权项目。 |
+
+## 系统结构
+
+```mermaid
+flowchart TB
+  USER["管理员 / 成员"] --> UI["React 浏览器工作台"]
+  UI --> MODE{"运行模式"}
+  MODE -->|"Demo"| DEMO["浏览器演示数据<br/>本地 Registry"]
+  MODE -->|"Team"| API["Node.js HTTP 服务"]
+
+  subgraph SERVER["Team 服务端"]
+    API --> AUTH["账号、角色与项目授权"]
+    API --> REG["Skill Registry<br/>版本化 Manifest"]
+    API --> QUEUE["SQLite 任务队列"]
+    API --> STORE["本地文件存储"]
+    API --> DB[("SQLite<br/>项目 / 任务 / 成果 / 额度")]
+    QUEUE --> WORKER["内置或独立 Worker"]
+  end
+
+  WORKER --> ADAPTER["Skill Adapters<br/>排期 / Swiss / PDF / 节点 / 照明"]
+  ADAPTER --> STORE
+  ADAPTER -->|"按需"| PROVIDER["外部模型 Provider"]
+```
+
+- **前端**：`src/` 提供各业务视图、动态表单与运行模式加载。
+- **服务端**：`server/` 提供鉴权、项目、Registry、队列、存储、Provider 与 Worker 协议。
+- **共享契约**：`packages/skill-sdk/` 定义 Manifest、Adapter、进度和成果协议。
+- **Skill 实现**：`skills/` 保存各 Skill 的 Manifest、运行依赖与适配代码。
+
+完整目录说明见[目录结构](#目录结构)，部署与数据边界见[当前边界](#当前边界)。
 
 ## 快速启动
 
