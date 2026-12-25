@@ -13,7 +13,7 @@
   "license": "ISC",
   "dependencies": {
     "playwright": "^1.60.0",
-    "subset-font": "^2.9.0"
+    "subset-font": "^2.10.0"
   },
   "type": "module"
 }
