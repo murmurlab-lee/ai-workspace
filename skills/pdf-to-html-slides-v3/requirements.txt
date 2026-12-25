@@ -1,0 +1,2 @@
+# PDF 转 HTML 真实 Worker；已在 Python 3.12 验证。
+PyMuPDF>=1.24,<2

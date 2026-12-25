@@ -1,0 +1,17 @@
+{
+  "说明": "灯具预设库。code 前缀贯穿全流程（标注/计算/分析图/灯具表）；mount 决定像素→模型落位算法；nvc_ref 为雷士选型建议（非原设计指定）；watt 为每组功率，灯带按一段连续线阵列等效并默认向下发光；L12 面光源支持每面总功率或 W/㎡，按真实三维面积均匀单面发光。",
+  "presets": [
+    {"code": "L1", "type": "嵌装防眩射灯", "mount": "ceiling", "plane": "天花", "cct": 3000, "beam": 24, "watt": 7, "nvc_ref": "NSP8510-7W（24°/CRI90，开孔Ø45mm，深防眩）"},
+    {"code": "L2", "type": "装饰吊灯", "mount": "pendant", "plane": "天花", "cct": 3000, "beam": 120, "watt": 7, "default_drop": 1.2, "nvc_ref": "装饰定制款（无标准品对应）"},
+    {"code": "L3", "type": "灯带", "mount": "strip", "plane": "天花", "seg": true, "cct": 3000, "beam": 120, "watt": 15, "nvc_ref": "NFS2835LV 或 NFSCOB1（12/24V低压，COB款无光斑）"},
+    {"code": "L4", "type": "嵌装筒灯", "mount": "ceiling", "plane": "天花", "cct": 3000, "beam": 90, "watt": 9, "nvc_ref": "NLED 筒灯系列（90°，开孔按功率选）"},
+    {"code": "L5", "type": "轨道射灯", "mount": "ceiling", "plane": "天花", "cct": 3000, "beam": 24, "watt": 12, "nvc_ref": "NTR360（12°~22°窄光束，库内已有真实IES可作备选）"},
+    {"code": "L6", "type": "磁吸轨道灯", "mount": "ceiling", "plane": "天花", "cct": 3000, "beam": 36, "watt": 10, "nvc_ref": "磁吸轨道系统（格栅/泛光模块按光束角选）"},
+    {"code": "L7", "type": "吸顶灯", "mount": "ceiling", "plane": "天花", "cct": 3000, "beam": 120, "watt": 18, "nvc_ref": "NLED 吸顶灯系列（按空间面积选功率）"},
+    {"code": "L8", "type": "壁灯", "mount": "wall", "plane": "墙面", "cct": 3000, "beam": 120, "watt": 5, "default_z": 1.8, "nvc_ref": "装饰壁灯（按风格选型）"},
+    {"code": "L9", "type": "天花灯槽灯带", "mount": "ceiling", "plane": "天花", "seg": true, "cct": 3000, "beam": 120, "watt": 10, "nvc_ref": "NFS2835LV（高压/低压按灯槽长度选）"},
+    {"code": "L10", "type": "台灯", "mount": "floor", "plane": "地面", "cct": 3000, "beam": 120, "watt": 5, "nvc_ref": "可移动灯具，默认不参与照度计算"},
+    {"code": "L11", "type": "落地灯", "mount": "floor", "plane": "地面", "cct": 3000, "beam": 120, "watt": 9, "nvc_ref": "可移动灯具，默认不参与照度计算"},
+    {"code": "L12", "type": "面光源", "mount": "area", "plane": "天花", "surface": "ceiling", "power_mode": "total", "cct": 3000, "beam": 120, "watt": 30, "watt_per_m2": 100, "nvc_ref": "定制软膜灯或显示屏（按实际尺寸、功率和驱动深化）"}
+  ]
+}

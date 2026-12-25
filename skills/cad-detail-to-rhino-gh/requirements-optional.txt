@@ -1,0 +1,3 @@
+# 仅独立运行 library_add.py 时需要；工作台 Worker 不调用 OSS。
+-r requirements.txt
+requests>=2.25,<3

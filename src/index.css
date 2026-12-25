@@ -1,0 +1,17 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 240 33% 1%;
+    --foreground: 210 9% 97%;
+    --border: 225 7% 16%;
+    --input: 225 6% 21%;
+    --ring: 234 56% 60%;
+    --radius: 0.5rem;
+  }
+  * { border-color: hsl(var(--border)); }
+  html { background: #010102; color-scheme: dark; }
+  body { min-width: 320px; min-height: 100dvh; }
+}

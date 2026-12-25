@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#010102" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f1011'/%3E%3Crect x='7' y='7' width='8' height='8' rx='1' fill='%235e6ad2'/%3E%3Crect x='17' y='7' width='8' height='8' rx='1' fill='%23343854'/%3E%3Crect x='7' y='17' width='8' height='8' rx='1' fill='%23343854'/%3E%3Crect x='17' y='17' width='8' height='8' rx='1' fill='%23828fff'/%3E%3C/svg%3E" />
+    <title>设计事务所 AI 工作台 Demo</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      (function () {
+        var retryKey = 'atelier:startup-retry:v1'
+        window.atelierModuleRecovery = function () {
+          var root = document.getElementById('root')
+          if (!root) return
+          root.innerHTML = '<main style="min-height:100vh;display:grid;place-content:center;padding:24px;background:#080a0f;color:#f5f7fb;font-family:Inter,Microsoft YaHei,sans-serif"><h1>正在连接工作台</h1><p>服务正在恢复，确认可访问后会自动继续。</p></main>'
+          function fail(message) {
+            var heading = root.querySelector('h1')
+            var paragraph = root.querySelector('p')
+            if (heading) heading.textContent = '暂时无法加载工作台'
+            if (paragraph) paragraph.textContent = message
+            var button = document.createElement('button')
+            button.textContent = '重新连接'
+            button.style.cssText = 'min-height:42px;border:0;border-radius:9px;background:#ff8a3d;font-weight:700;cursor:pointer'
+            button.onclick = function () {
+              try { sessionStorage.removeItem(retryKey) } catch { /* Ignore unavailable storage. */ }
+              location.reload()
+            }
+            root.querySelector('main').appendChild(button)
+          }
+          async function recover() {
+            try {
+              var response = await fetch('/api/server/status', { cache: 'no-store', headers: { Accept: 'application/json' } })
+              if (!response.ok) throw new Error('status unavailable')
+              var status = await response.json()
+              if (status.mode !== 'demo' && status.mode !== 'team') throw new Error('mode unavailable')
+              var attempts = 0
+              try {
+                attempts = Number(sessionStorage.getItem(retryKey)) || 0
+                if (attempts >= 30) { fail('自动恢复次数已达上限，请点击重新连接。'); return }
+                sessionStorage.setItem(retryKey, String(attempts + 1))
+              } catch {
+                fail('浏览器禁止保存恢复状态，请点击重新连接。')
+                return
+              }
+              setTimeout(function () { location.reload() }, 500)
+            } catch {
+              setTimeout(recover, 500)
+            }
+          }
+          void recover()
+        }
+      })()
+    </script>
+    <script type="module" src="/src/main.tsx" onerror="window.atelierModuleRecovery()"></script>
+  </body>
+</html>

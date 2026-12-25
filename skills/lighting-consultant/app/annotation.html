@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>灯光标注台 · 三阶段确认</title>
+<link rel="icon" href="data:,">
+<style>
+  :root{--bg:#0a0a0a;--panel:#161616;--line:#2a2a2a;--text:#f2f2f0;--dim:#8a8a86;
+    --accent:#ff5014;--accent-soft:rgba(255,80,20,.14);--blue:#4aa8ff}
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;background:var(--bg);color:var(--text);
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+    overflow:hidden;-webkit-font-smoothing:antialiased}
+  #app{display:flex;height:100vh;height:100dvh}
+  #stage{flex:1;min-width:0;min-height:0;position:relative;overflow:auto;display:flex;align-items:flex-start;
+    gap:12px;padding:52px 14px 14px;background:radial-gradient(circle at 50% 40%,#111 0%,var(--bg) 70%)}
+  .view{position:relative;line-height:0;flex:1 1 auto;min-width:0}
+  .view h3{position:absolute;top:-26px;left:0;font-size:12px;color:var(--dim);font-weight:400;line-height:1.4}
+  .view img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
+  .view .layer{position:absolute;inset:0;z-index:3}
+  .view .hit{position:absolute;inset:0;z-index:4;cursor:crosshair}
+  #planView{display:none;flex:0 1 32%}
+  body.cam #planView,body.areaplan #planView{display:block}
+  body.cam #renderView,body.areaplan #renderView{flex:1 1 68%}
+  .mk{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;cursor:grab;z-index:5}
+  .mk i{display:block;width:12px;height:12px;border-radius:50%;background:var(--accent)}
+  .mk.seg i{border-radius:2px;width:14px;height:14px;transform:rotate(45deg)}
+  .mk.prop i{background:transparent;border:2px solid var(--accent);width:13px;height:13px}
+  .mk em{position:absolute;left:14px;top:-24px;font:700 12px/1 ui-monospace,Menlo,monospace;
+    font-style:normal;color:#fff;background:rgba(10,10,10,.88);padding:3px 6px;border-radius:3px;white-space:nowrap}
+  .mk.sel i{outline:2px solid #111;outline-offset:2px}
+  .mk.out{opacity:.3}.mk.out em{text-decoration:line-through}
+  .bn{position:absolute;transform:translate(-50%,-50%);width:10px;height:10px;background:#2b2b28;
+    border:1.5px solid #fff;border-radius:2px;pointer-events:auto;cursor:grab;z-index:5}
+  .bn:hover{background:var(--accent)}
+  .an{position:absolute;transform:translate(-50%,-50%);width:12px;height:12px;background:#161616;
+    border:2px solid var(--accent);border-radius:2px;pointer-events:auto;cursor:grab;z-index:6}
+  .an.sel{background:var(--accent)}
+  .pt.area b{color:#ffd24a}
+  #camDot{position:absolute;transform:translate(-50%,-50%);width:16px;height:16px;border-radius:50%;
+    background:var(--blue);border:2px solid #fff;cursor:grab;z-index:6}
+  #camDir{position:absolute;transform:translate(-50%,-50%);width:12px;height:12px;border-radius:50%;
+    background:#fff;border:2px solid var(--blue);cursor:grab;z-index:6}
+  .corr{position:absolute;transform:translate(-50%,-50%);width:14px;height:14px;border-radius:50%;
+    background:#ffd24a;color:#000;font:700 10px/14px ui-monospace,monospace;text-align:center;z-index:5}
+  #modeBar{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:20;display:flex;
+    background:#000;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  #modeBar button{border:none;background:transparent;color:var(--dim);padding:9px 20px;font-size:13px;font-weight:600;white-space:nowrap}
+  #modeBar button.on{background:var(--accent);color:#fff}
+  #modeBar #layoutBtn{color:var(--text);border-left:1px solid var(--line);font-weight:400}
+  #side{width:340px;min-width:340px;flex-shrink:0;background:var(--panel);border-left:1px solid var(--line);
+    display:flex;flex-direction:column;height:100vh;height:100dvh;overflow-y:auto}
+  #side header{padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+  #side h1{font-size:15px;font-weight:700}
+  #side h1 span{color:var(--accent)}
+  #side header p{margin-top:4px;font-size:11px;color:var(--dim)}
+  .block{padding:14px 20px;border-bottom:1px solid var(--line)}
+  .block h2{font-size:11px;font-weight:600;color:var(--dim);letter-spacing:.12em;margin-bottom:10px}
+  label{display:block;font-size:12px;color:var(--dim);margin:8px 0 4px}
+  input,select{width:100%;background:#0e0e0e;border:1px solid var(--line);color:var(--text);
+    padding:7px 9px;font-size:13px;border-radius:4px;outline:none}
+  input:focus,select:focus{border-color:var(--accent)}
+  input[type=range]{padding:0}
+  .row{display:flex;gap:8px}.row>div{flex:1}
+  button{cursor:pointer;border:1px solid var(--line);background:#0e0e0e;color:var(--text);
+    padding:8px 10px;font-size:12px;border-radius:4px}
+  button:hover{border-color:var(--accent)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  button.on{background:var(--accent-soft);border-color:var(--accent);color:#ffb79b}
+  #presetGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  #presetGrid button{text-align:left;padding:8px 9px;font-size:12px}
+  #presetGrid button small{display:block;color:var(--dim);font-size:10px;margin-top:2px}
+  #list{flex:1;overflow-y:auto;padding:6px 0;min-height:120px}
+  #list::-webkit-scrollbar{width:4px}#list::-webkit-scrollbar-thumb{background:#333}
+  .pt{display:grid;grid-template-columns:56px 1fr 62px 26px;gap:6px;align-items:center;
+    padding:7px 20px;font-size:12px;cursor:pointer;border-left:2px solid transparent}
+  .pt:hover{background:#1c1c1c}.pt.sel{background:var(--accent-soft);border-left-color:var(--accent)}
+  .pt b{font-family:ui-monospace,Menlo,monospace;color:var(--accent)}
+  .pt .xy{font-family:ui-monospace,Menlo,monospace;color:var(--dim);font-size:11px}
+  .pt .del{color:var(--dim);background:none;border:none;font-size:14px;padding:0;text-align:center}
+  .pt .del:hover{color:var(--accent)}
+  #foot{padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:8px;flex-shrink:0}
+  #foot button{flex:1}
+  #count{font-size:11px;color:var(--dim);text-align:center;padding:8px 0 0}
+  .hint{font-size:11px;color:var(--dim);line-height:1.7;margin-top:8px}
+  .hidden{display:none!important}
+  #bInfo{font-size:12px;color:var(--dim);line-height:1.8}#bInfo b{color:var(--text)}
+  .val{font-family:ui-monospace,Menlo,monospace;color:var(--blue);font-size:11px}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  html.portrait,html.portrait body{height:auto;min-height:100%;overflow:auto}
+  html.portrait #app{flex-direction:column;height:auto;min-height:100vh;min-height:100dvh}
+  html.portrait #stage{flex:none;width:100%;overflow:visible;flex-direction:column;gap:42px;padding:56px 12px 12px}
+  html.portrait .view,html.portrait #planView,html.portrait body.cam #planView,
+  html.portrait #renderView,html.portrait body.cam #renderView{flex:none;width:100%;min-width:0}
+  html.portrait #renderView{order:-1}
+  html.portrait #side{width:100%;min-width:0;height:auto;border-left:none;border-top:1px solid var(--line)}
+  html.portrait #list{flex:none;max-height:320px}
+  @media(max-width:560px){
+    #modeBar{max-width:calc(100vw - 16px)}
+    #modeBar button{padding:9px 8px;font-size:12px}
+    #side header,.block{padding-left:14px;padding-right:14px}
+    #presetGrid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body class="cam">
+<div id="app">
+  <div id="stage">
+    <div class="view" id="planView">
+      <h3 id="planTitle">平面图 · 打相机（拖蓝点定位置，拖白点定朝向）</h3>
+      <img id="planImg" alt="平面图">
+      <svg class="layer" id="planSvg"></svg>
+      <div class="hit" id="planHit"></div>
+      <div id="camDot" title="相机位置"></div>
+      <div id="camDir" title="相机朝向"></div>
+    </div>
+    <div class="view" id="renderView">
+      <h3>效果图 · <span id="stageHint">叠加网格贴合地面线即相机正确</span></h3>
+      <img id="baseImg" alt="效果图">
+      <svg class="layer" id="bLayer"></svg>
+      <div class="hit" id="overlay"></div>
+    </div>
+  </div>
+
+  <div id="modeBar">
+    <button id="mC" class="on" type="button">① 相机</button>
+    <button id="mB" type="button">② 空间边界</button>
+    <button id="mL" type="button">③ 灯具</button>
+    <button id="layoutBtn" type="button" title="自动识别横/竖屏；点击依次切换自动、竖屏、横屏">布局：自动</button>
+  </div>
+
+  <div id="side">
+    <header><h1>灯光标注台 <span>●</span> <span id="projName" style="color:var(--text)"></span></h1>
+      <p>按当前阶段检查与调整；保存后直接恢复到服务端任务队列</p></header>
+
+    <div class="block"><h2>数据</h2>
+      <div class="row"><button id="jsonImport" type="button">导入上次 JSON…</button></div>
+      <input type="file" id="jsonIn" accept=".json" style="display:none">
+      <p class="hint" id="dataInfo"></p>
+    </div>
+
+    <div id="paneCamera">
+      <div class="block"><h2>相机内参（滑块微调，网格实时联动）</h2>
+        <label>焦距 f <span class="val" id="vF"></span></label>
+        <input type="range" id="cF" min="300" max="4000" step="5">
+        <label>俯仰 pitch°（正=抬头）<span class="val" id="vP"></span></label>
+        <input type="range" id="cP" min="-30" max="40" step="0.1">
+        <label>相机高度 cz (m)<span class="val" id="vZ"></span></label>
+        <input type="range" id="cZ" min="0.8" max="3.0" step="0.01">
+        <label>主点 v0p（垂直构图偏移）<span class="val" id="vV"></span></label>
+        <input type="range" id="cV0" min="-400" max="1200" step="1">
+        <p class="hint">判定标准：右侧透视网格与效果图地面线、柜体边贴合。<br>
+          网格对不上时先拖平面上的相机位置/朝向，再调滑块。</p>
+      </div>
+      <div class="block"><h2>对应点精拟合（可选，≥3 对）</h2>
+        <div class="row">
+          <button id="corrBtn" type="button">添加对应点</button>
+          <button id="corrClear" type="button">清空</button>
+        </div>
+        <p class="hint" id="corrInfo">先点平面图上的特征点（如柜角），再点效果图同一位置。Z 默认地面 0m。</p>
+      </div>
+    </div>
+
+    <div id="paneBoundary" class="hidden">
+      <div class="block"><h2>边界操作</h2>
+        <div class="row">
+          <button id="boundaryClose" class="primary" type="button">闭合边界</button>
+          <button id="boundaryReopen" type="button">继续加点</button>
+          <button id="boundaryClear" type="button">重画</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button id="curveBtn" type="button">连接：直线</button>
+        </div>
+        <p id="bInfo" style="margin-top:10px"></p>
+        <p class="hint">默认直线连接，适合矩形及折线店铺线；仅真实弧形边界切换样条。拖动节点微调，点选节点+Delete 删除。</p>
+      </div>
+    </div>
+
+    <div id="paneLamp" class="hidden">
+      <div class="block"><h2>灯具类型（点击选用）</h2>
+        <div id="presetGrid"></div>
+        <div id="pointFields">
+          <div class="row" style="margin-top:8px">
+            <div><label>编号</label><input id="fCode" value="L1"></div>
+            <div><label>安装面</label><select id="fPlane">
+              <option>天花</option><option>展柜</option><option>地面</option><option>墙面</option></select></div>
+          </div>
+          <div class="row">
+            <div><label>色温 K</label><input id="fCct" type="number" value="3000"></div>
+            <div><label>光束角 °</label><input id="fBeam" type="number" value="24"></div>
+            <div><label>功率 W</label><input id="fWatt" type="number" value="7"></div>
+          </div>
+          <div class="row">
+            <div><label>发光形态</label><select id="fShape">
+              <option value="point">点状</option><option value="ring">圆环</option><option value="line">条形（灯带）</option>
+            </select></div>
+            <div id="ringSize" class="hidden"><label>圆环半径 X / Y（原图 px）</label>
+              <div class="row"><input id="fRingRx" type="number" min="2" step="1" value="48">
+                <input id="fRingRy" type="number" min="2" step="1" value="48"></div></div>
+          </div>
+          <label>安装高度 z（吊灯/灯带，m）<span class="val" id="vDrop"></span></label>
+          <input type="range" id="fDrop" min="0.5" max="4.0" step="0.05">
+          <div class="row" style="margin-top:8px"><button id="pointApply" type="button">更新选中点参数</button></div>
+          <p class="hint">实心点=图中已识别灯具；空心点=方案建议增补，均需你确认。参数输入即自动保存，切换点位或导出不会丢失。点状灯具单击放置；环形灯选择“圆环”并调整 X/Y 半径；灯带在起点/终点各放一个同编号点，按实际安装高度形成自由线段并向下发光，不吸附家具。灯带默认 z=层高，低位灯带需改为实际安装高度。边界外的点变暗（公区天花灯仍参与光场）。</p>
+        </div>
+        <div id="areaFields" class="hidden">
+          <div class="row" style="margin-top:8px">
+            <div><label>面光源编号</label><input id="fAreaCode" value="L12"></div>
+            <div><label>色温 K</label><input id="fAreaCct" type="number" value="3000"></div>
+          </div>
+          <label>安装类型</label><select id="fSurface">
+            <option value="ceiling">天花软膜（水平面）</option><option value="wall">墙面屏幕（竖直面）</option>
+          </select>
+          <div id="areaCeilingOpts"><label>安装高度 z（m）</label>
+            <input id="fAreaZ" type="number" min="0.05" step="0.05" value="3.85"></div>
+          <div id="areaWallOpts" class="hidden"><label>平面图墙线（也可直接点选）</label>
+            <select id="fWallEdge"></select>
+            <label>中心高度（m，留空=按图反算）</label>
+            <input id="fAreaCenterZ" type="number" min="0" step="0.05" placeholder="自动反算"></div>
+          <label>功率口径</label><select id="fPowerMode">
+            <option value="total">整个面总功率</option><option value="density">功率密度 W/㎡</option>
+          </select>
+          <div id="areaTotalOpts"><label>总功率 W</label><input id="fAreaWatt" type="number" min="0.1" step="1" value="30"></div>
+          <div id="areaDensityOpts" class="hidden"><label>功率密度 W/㎡</label>
+            <input id="fAreaDensity" type="number" min="0.1" step="5" value="100"></div>
+          <div class="row" style="margin-top:10px"><button id="areaClose" class="primary" type="button">闭合面光源</button>
+            <button id="areaReopen" type="button">继续编辑</button><button id="areaRedraw" type="button">重画</button></div>
+          <p class="hint" id="areaInfo">选择 L12 后，在效果图上逐点描绘；至少 3 点，点击首点或“闭合面光源”完成。</p>
+          <p class="hint">多边形内部均匀单面发光：软膜向下，屏幕朝室内。闭合后可拖动顶点；点“继续编辑”后，点击边附近可插点，点空白处可加点，Delete 删除选中顶点。仅支持无孔、无自交的平面多边形。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="block" style="padding-bottom:6px"><h2>灯具与面光源清单</h2></div>
+    <div id="list"><div class="hint" style="padding:20px">暂无点位。</div></div>
+    <div id="count"></div>
+    <div id="foot"><button id="exportBtn" class="primary" type="button">保存当前阶段并继续</button>
+      <button id="clearAllBtn" type="button">清空灯具</button></div>
+  </div>
+</div>
+
+<script src="./annotation/data.js"></script>
+<script src="./annotation/annotation.js"></script>
+
+</body>
+</html>

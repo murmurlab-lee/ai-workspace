@@ -1,0 +1,115 @@
+{
+  "name": "cad-detail-to-rhino-gh",
+  "display_name": "节点详图转 Rhino / GH",
+  "short_name": "节点建模",
+  "version": "1.4.0",
+  "category": "构造资产",
+  "description": "当前真实适配隐形铺装井盖模板：上传 PDF 作图面参照，确认 13 项尺寸后生成 Rhino 7、GHX 与轴测图，并进入项目本地构造库。",
+  "icon": "box",
+  "status": "published",
+  "job_title_template": "{node_name} · 参数化建模",
+  "input_schema": {
+    "type": "object",
+    "required": ["project", "node_name", "drawing", "category"],
+    "properties": {
+      "project": { "type": "string", "title": "任务名称", "default": "麓湖景观提升" },
+      "node_name": { "type": "string", "title": "节点名称", "default": "隐形铺装井盖", "description": "当前真实 Worker 使用仓库已验证的井盖几何模板；其他节点需新增对应模板。" },
+      "drawing": {
+        "type": "file",
+        "title": "节点详图 PDF",
+        "description": "PDF 将真实栅格化并显示在确认页，供核对尺寸。当前版本不声称自动理解任意图面；DWG 请先导出为 PDF。",
+        "format": "file",
+        "accept": [".pdf"],
+        "sample": "隐形井盖节点详图_示例.pdf"
+      },
+      "category": {
+        "type": "string",
+        "title": "构造分类",
+        "default": "景观",
+        "enum": ["基础", "结构", "屋顶", "楼地面", "墙面", "幕墙", "楼梯", "景观", "照明", "机电", "室内"]
+      },
+      "note": {
+        "type": "string",
+        "title": "补充说明",
+        "format": "textarea",
+        "default": "按井盖本体、混凝土井圈和周边铺装交接范围建模；尺寸在下一步核对。"
+      }
+    }
+  },
+  "workflow": [
+    { "id": "prepare", "type": "script", "title": "栅格化图面与准备参数", "progress": 32, "duration_ms": 700 },
+    {
+      "id": "review",
+      "type": "confirmation",
+      "title": "核对图面与 13 项参数",
+      "progress": 32,
+      "duration_ms": 700,
+      "gate": {
+        "type": "clarification_review",
+        "title": "确认识别范围与建模尺寸",
+        "description": "PDF 已作为参照栅格化。当前适配使用隐形铺装井盖参数模板，不声称已自动读取图面尺寸；请核对并修改 13 项参数后再建模。",
+        "confirm_label": "确认参数并开始建模"
+      }
+    },
+    { "id": "model", "type": "script", "title": "真实 Rhino 建模与碰撞检查", "progress": 64, "duration_ms": 900 },
+    { "id": "validate", "type": "script", "title": "生成 GHX 与结构校验", "progress": 86, "duration_ms": 800 },
+    { "id": "deliver", "type": "script", "title": "交付三项成果并入本地 Atlas", "progress": 100, "duration_ms": 800 }
+  ],
+  "outputs": [
+    {
+      "name": "model",
+      "title": "Rhino 模型",
+      "type": "rhino",
+      "extension": "3dm",
+      "name_template": "{node_name}_Rhino7",
+      "description": "由 rhino3dm 实际生成并回读的 Rhino 7 构件模型。",
+      "size": "按实际文件",
+      "required": true,
+      "preview": "node"
+    },
+    {
+      "name": "parametric",
+      "title": "Grasshopper 参数化",
+      "type": "ghx",
+      "extension": "ghx",
+      "name_template": "{node_name}_参数化",
+      "description": "13 个滑块与原 C# 脚本体；通过五重结构校验，Rhino／GH 本机打开需用户侧验收。",
+      "size": "按实际文件",
+      "required": true,
+      "preview": "file"
+    },
+    {
+      "name": "axonometric",
+      "title": "节点轴测",
+      "type": "png",
+      "extension": "png",
+      "name_template": "{node_name}_轴测",
+      "description": "根据本次真实参数几何渲染的轴测预览，并作为项目本地 Atlas 节点记录。",
+      "size": "按实际文件",
+      "required": true,
+      "preview": "node"
+    }
+  ],
+  "resources": { "estimated_quota": 12 },
+  "extensions": {
+    "execution": {
+      "adapter": "cad-detail-to-rhino-gh",
+      "queueKey": "worker:cad-detail-to-rhino-gh",
+      "runtime": "python",
+      "demo": {
+        "label": "需接入真实 API",
+        "scope_label": "Demo 模式仅支持示例项目",
+        "description": "Demo 模式仅支持查看隐形铺装井盖示例。真实生成需接入工作台服务端 API 与 Python Worker；不强制外部模型 API，也不会创建模拟 Rhino／GHX 成果。",
+        "allow_new_tasks": false
+      },
+      "providers": []
+    },
+    "atlas": {
+      "enabled": true,
+      "name_field": "node_name",
+      "category_field": "category",
+      "parameter_source": "confirmed_spec",
+      "parameter_fields": ["opening", "trayDepth", "gap", "lip", "frameT", "wallT", "plateT", "ribCount", "ribT", "ribH", "ringT", "ringD", "pavingT"]
+    }
+  }
+}

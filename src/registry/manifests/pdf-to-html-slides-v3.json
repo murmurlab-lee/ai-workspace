@@ -1,0 +1,91 @@
+{
+  "name": "pdf-to-html-slides-v3",
+  "display_name": "PDF转HTML汇报文件",
+  "short_name": "HTML 汇报",
+  "version": "3.1.0",
+  "category": "汇报表达",
+  "description": "真实提取 PDF 文字与图片，匹配 8 类版式，经工作台内预览确认后生成可独立打开的单文件 HTML 汇报。",
+  "icon": "presentation",
+  "status": "published",
+  "job_title_template": "{project} · 交互式 HTML 汇报",
+  "input_schema": {
+    "type": "object",
+    "required": ["project", "source_pdf"],
+    "properties": {
+      "project": { "type": "string", "title": "项目名称", "default": "滨江展示中心" },
+      "source_pdf": {
+        "type": "file",
+        "title": "汇报 PDF",
+        "description": "Team 模式上传到服务端并由真实 Python Worker 提取；单个任务最多 200 页。",
+        "format": "file",
+        "accept": [".pdf"],
+        "sample": "滨江展示中心_概念方案_示例.pdf"
+      },
+      "template": {
+        "type": "string",
+        "title": "版式策略",
+        "default": "自动匹配 8 类模板",
+        "enum": ["自动匹配 8 类模板", "以图文分栏为主", "以全屏图像为主"]
+      },
+      "bilingual": {
+        "type": "boolean",
+        "title": "生成中英双语",
+        "description": "使用原 Skill 的确定性建筑词典翻译；未识别的中文不会被伪装成英文。",
+        "default": false
+      }
+    }
+  },
+  "workflow": [
+    { "id": "prepare", "type": "script", "title": "提取页面并生成预览", "progress": 68 },
+    {
+      "id": "review",
+      "type": "confirmation",
+      "title": "确认页面版式",
+      "progress": 68,
+      "gate": {
+        "type": "template_review",
+        "title": "页面预览已生成",
+        "description": "逐页查看实际 PDF 内容，可单页或批量调整模板；确认后直接继续，无需下载再上传配置。",
+        "confirm_label": "确认版式并生成"
+      }
+    },
+    { "id": "build", "type": "script", "title": "构建并交付自包含 HTML", "progress": 100 }
+  ],
+  "outputs": [
+    {
+      "name": "presentation",
+      "title": "交互汇报",
+      "type": "html",
+      "extension": "html",
+      "name_template": "{project}_交互汇报",
+      "description": "图片、脚本、样式和页面数据全部内嵌，支持键盘、按钮与触摸导航。",
+      "size": "按实际生成",
+      "required": true,
+      "preview": "slides"
+    }
+  ],
+  "resources": { "estimated_quota": 8 },
+  "extensions": {
+    "execution": {
+      "adapter": "pdf-to-html-slides-v3",
+      "queueKey": "worker:pdf-to-html-slides-v3",
+      "runtime": "python",
+      "demo": {
+        "label": "需接入真实 API",
+        "scope_label": "Demo 模式仅支持示例项目",
+        "description": "当前 Demo 可查看内置示例。真实执行需接入工作台服务端 API 与 Python Worker；此 Skill 不强制外部模型 API，也不会创建模拟 HTML 成果。",
+        "allow_new_tasks": false
+      },
+      "providers": []
+    }
+  },
+  "source": {
+    "kind": "github",
+    "label": "murmurlab-lee/pdf-to-html-slides-v3",
+    "repositoryUrl": "https://github.com/murmurlab-lee/pdf-to-html-slides-v3",
+    "branch": "main",
+    "fileCount": 12,
+    "entryFile": "SKILL.md",
+    "importedAt": "2026-12-24T00:00:00.000Z"
+  }
+}

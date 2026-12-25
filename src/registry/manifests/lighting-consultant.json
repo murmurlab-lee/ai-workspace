@@ -1,0 +1,68 @@
+{
+  "name": "lighting-consultant",
+  "display_name": "轻量化照明顾问",
+  "short_name": "照明方案",
+  "version": "1.0.0",
+  "category": "照明设计",
+  "description": "由白天效果图与平面图出发，经相机、空间边界和灯具三阶段确认，生成 AI 夜景、Radiance 照度图、灯具分析图与灯具表。",
+  "icon": "sparkles",
+  "status": "published",
+  "job_title_template": "{project} · 照明顾问",
+  "input_schema": {
+    "type": "object",
+    "required": ["project", "daylight_image", "plan_file", "area_m2", "cct", "height_m"],
+    "properties": {
+      "project": { "type": "string", "title": "项目名称", "default": "新照明项目" },
+      "daylight_image": { "type": "file", "title": "白天效果图", "format": "file", "accept": [".png", ".jpg", ".jpeg", ".webp"], "description": "一张固定视角的室内白天效果图，将用于标注与夜景生成。" },
+      "plan_file": { "type": "file", "title": "平面图", "format": "file", "accept": [".pdf", ".png", ".jpg", ".jpeg"], "description": "优先上传 DWG 导出的 PDF；红色虚线边界可自动提取，其他平面由视觉模型辅助识别。" },
+      "area_m2": { "type": "number", "title": "面积", "default": 50, "minimum": 1, "maximum": 100000, "unit": "㎡", "description": "用于比例尺校验；无尺寸标注时用于反推比例。" },
+      "cct": { "type": "integer", "title": "色温", "default": 3000, "minimum": 1000, "maximum": 20000, "unit": "K" },
+      "height_m": { "type": "number", "title": "层高", "default": 3.2, "minimum": 0.5, "maximum": 20, "unit": "m" },
+      "space_type": { "type": "string", "title": "空间类型", "default": "商店", "enum": ["商店", "住宅", "办公", "酒店", "展陈", "其他"], "description": "用于照度标准对照与夜景提示词。" }
+    }
+  },
+  "workflow": [
+    { "id": "prepare", "type": "script", "title": "解析平面与视觉预填", "progress": 12 },
+    { "id": "camera", "type": "confirmation", "title": "确认相机", "progress": 20, "gate": { "type": "generic", "title": "① 确认相机位置与透视", "description": "拖动平面上的相机位置与朝向，微调内参，使透视网格贴合效果图地面线。", "confirm_label": "保存相机并继续" } },
+    { "id": "camera_fit", "type": "script", "title": "校核相机参数", "progress": 27 },
+    { "id": "boundary", "type": "confirmation", "title": "确认空间边界", "progress": 36, "gate": { "type": "generic", "title": "② 确认空间边界", "description": "检查视觉预填边界，沿真实空间轮廓调整并闭合。", "confirm_label": "保存边界并继续" } },
+    { "id": "fixtures", "type": "confirmation", "title": "确认灯具与参数", "progress": 48, "gate": { "type": "generic", "title": "③ 确认灯具位置与参数", "description": "逐项核对可见灯具与建议增补，确认灯位、安装高度、功率、色温及面光源。", "confirm_label": "保存灯具并生成夜景" } },
+    { "id": "night_generate", "type": "agent", "title": "生成 AI 夜景", "progress": 62 },
+    { "id": "night_review", "type": "confirmation", "title": "验收夜景效果图", "progress": 74, "gate": { "type": "generic", "title": "验收夜景效果图", "description": "对照日景检查空间结构、灯位、灯数、防眩和色温。通过后才进入 Radiance 计算。", "confirm_label": "通过夜景验收" } },
+    { "id": "radiance", "type": "script", "title": "运行 Radiance 照度计算", "progress": 90 },
+    { "id": "deliver", "type": "script", "title": "校核并交付四项成果", "progress": 100 }
+  ],
+  "outputs": [
+    { "name": "night", "title": "夜景效果图", "type": "png", "extension": "png", "name_template": "{project}_夜景效果图", "description": "经用户验收的 AI 夜景效果图。", "size": "按实际生成", "required": true, "preview": "file" },
+    { "name": "illuminance", "title": "照度计算图", "type": "png", "extension": "png", "name_template": "{project}_照度计算图", "description": "由 Radiance 计算生成的照度分布成果。", "size": "按实际生成", "required": true, "preview": "file" },
+    { "name": "fixture_analysis", "title": "灯具分析图", "type": "png", "extension": "png", "name_template": "{project}_灯具分析图", "description": "灯具位置、编号与发光形态分析。", "size": "按实际生成", "required": true, "preview": "file" },
+    { "name": "fixture_schedule", "title": "灯具表", "type": "text", "extension": "md", "name_template": "{project}_灯具表", "description": "含照度摘要、标准对照和方案级精度免责声明。", "size": "按实际生成", "required": true, "preview": "file" }
+  ],
+  "resources": { "estimated_quota": 12 },
+  "extensions": {
+    "execution": {
+      "adapter": "lighting-consultant",
+      "queueKey": "worker:lighting-consultant",
+      "runtime": "python",
+      "demo": {
+        "label": "需接入真实 API",
+        "scope_label": "Demo 模式仅支持示例项目",
+        "description": "当前 Demo 可查看内置示例。真实执行需接入工作台服务端 API、Python／Radiance Worker，并配置视觉理解与夜景生图 Provider；不会创建模拟成果。",
+        "allow_new_tasks": false
+      },
+      "providers": [
+        { "role": "vision", "title": "视觉理解 API", "kind": "vision", "description": "读取效果图与平面图，预填空间边界、可见灯具、建议灯位和模型几何。" },
+        { "role": "image_generation", "title": "夜景生图 API", "kind": "image_generation", "description": "基于已确认的日景底图与灯具参数生成夜景；不使用假图降级。" }
+      ]
+    }
+  },
+  "source": {
+    "kind": "github",
+    "label": "murmurlab-lee/lighting-consultant",
+    "repositoryUrl": "https://github.com/murmurlab-lee/lighting-consultant",
+    "branch": "main",
+    "fileCount": 18,
+    "entryFile": "SKILL.md",
+    "importedAt": "2026-12-23T00:00:00.000Z"
+  }
+}

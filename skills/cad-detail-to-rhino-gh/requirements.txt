@@ -1,0 +1,6 @@
+# 节点建模真实 Worker；已在 Python 3.12、rhino3dm 9.2 验证。
+PyMuPDF>=1.24,<2
+numpy>=2.0,<3
+Pillow>=10,<14
+matplotlib>=3.9,<4
+rhino3dm>=9.0,<10

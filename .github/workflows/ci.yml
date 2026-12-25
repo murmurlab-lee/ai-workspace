@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+      - name: 使用 Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: 按锁文件安装工作台依赖
+        run: npm ci
+      - name: 按锁文件安装 Swiss Worker 依赖
+        run: npm ci --prefix skills/guizang-social-card-skill
+      - name: 检查许可证清单与 SBOM 是否同步
+        run: npm run supply-chain:check
+      - name: 检查代码规范
+        run: npm run lint
+      - name: 执行全部自动化测试
+        run: npm run test:all
+      - name: 构建并携带许可证和 SBOM
+        run: npm run build
+      - name: 检查发布内容
+        run: npm run audit:release
+      - name: 审计根项目依赖漏洞
+        run: npm audit --audit-level=high
+      - name: 审计 Swiss Worker 依赖漏洞
+        run: npm audit --prefix skills/guizang-social-card-skill --audit-level=high
+      - name: 保存供应链报告
+        uses: actions/upload-artifact@v4
+        with:
+          name: supply-chain-reports
+          path: |
+            THIRD_PARTY_LICENSES.md
+            THIRD_PARTY_NOTICES.md
+            sbom.cdx.json
+          retention-days: 30
+
+  python-lock:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+      - name: 使用 Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-lock.txt
+      - name: 同时验证 Python 锁文件与所有 Skill 版本范围
+        run: python -m pip install --dry-run --ignore-installed -r requirements-lock.txt -r skills/lighting-consultant/requirements.txt -r skills/pdf-to-html-slides-v3/requirements.txt -r skills/cad-detail-to-rhino-gh/requirements.txt -r skills/cad-detail-to-rhino-gh/requirements-optional.txt

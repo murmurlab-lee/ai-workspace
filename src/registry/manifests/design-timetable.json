@@ -1,0 +1,48 @@
+{
+  "name": "design-timetable",
+  "display_name": "timetable排期",
+  "short_name": "设计排期",
+  "version": "1.0.0",
+  "category": "项目管理",
+  "description": "根据开始日期与设计周期，生成带 13 个里程碑、法定节假日和公式日历的 Notion 风格 Excel。",
+  "icon": "calendar",
+  "status": "published",
+  "job_title_template": "{project} · {duration} 天设计排期",
+  "input_schema": {
+    "type": "object",
+    "required": ["project", "start_date", "duration"],
+    "properties": {
+      "project": { "type": "string", "title": "项目名称", "default": "滨江文化中心" },
+      "start_date": { "type": "string", "title": "开始日期", "format": "date" },
+      "duration": { "type": "integer", "title": "设计周期", "default": 50, "minimum": 1, "maximum": 365, "unit": "天" }
+    }
+  },
+  "workflow": [
+    { "id": "read", "type": "script", "title": "读取项目参数", "progress": 25, "duration_ms": 500 },
+    { "id": "holidays", "type": "script", "title": "匹配法定节假日", "progress": 52, "duration_ms": 650 },
+    { "id": "calendar", "type": "script", "title": "生成里程碑与公式日历", "progress": 82, "duration_ms": 700 },
+    { "id": "validate", "type": "script", "title": "校验 Excel 并交付", "progress": 100, "duration_ms": 800 }
+  ],
+  "outputs": [
+    {
+      "name": "timetable",
+      "title": "设计排期",
+      "type": "excel",
+      "extension": "xlsx",
+      "name_template": "{project}_设计排期",
+      "description": "公式驱动的设计排期表，包含里程碑、法定节假日和可编辑日历。",
+      "size": "44 KB",
+      "required": true,
+      "preview": "sheet"
+    }
+  ],
+  "resources": { "estimated_quota": 1 },
+  "extensions": {
+    "execution": {
+      "adapter": "design-timetable",
+      "queueKey": "worker:design-timetable",
+      "runtime": "node",
+      "providers": []
+    }
+  }
+}

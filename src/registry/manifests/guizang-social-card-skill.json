@@ -1,0 +1,88 @@
+{
+  "name": "guizang-social-card-skill",
+  "display_name": "Swiss Style 卡片",
+  "short_name": "Swiss 卡片",
+  "version": "1.0.0",
+  "category": "内容创作",
+  "description": "将标题与正文排成一张 Swiss International 风格的 3:4 社交卡片，使用上游模板和 Playwright 真实渲染 PNG，无需中间确认或外部模型 API。",
+  "icon": "sparkles",
+  "status": "published",
+  "job_title_template": "{project} · {title}",
+  "input_schema": {
+    "type": "object",
+    "required": ["project", "title", "content", "theme"],
+    "properties": {
+      "project": { "type": "string", "title": "项目名称", "default": "Atelier 内容实验" },
+      "title": { "type": "string", "title": "卡片标题", "default": "让复杂信息一目了然", "description": "1–32 个字符；Worker 会根据标题长度调整字号。" },
+      "content": {
+        "type": "string",
+        "title": "正文",
+        "format": "textarea",
+        "default": "清晰的网格、克制的色彩与明确的信息层级，让每一张卡片都服务于表达。\n输入文字，即可生成可下载的 Swiss Style 图片。",
+        "description": "1–360 个字符，可按换行拆分段落；当前适配为单张文字卡，不自动搜图或生成照片。"
+      },
+      "theme": {
+        "type": "string",
+        "title": "主题色",
+        "default": "ikb",
+        "enum": ["ikb", "lemon", "lemon-green", "safety-orange"],
+        "enum_names": ["IKB 克莱因蓝", "Lemon 柠檬黄", "Lemon Green 柠檬绿", "Safety Orange 安全橙"]
+      }
+    }
+  },
+  "workflow": [
+    { "id": "compose", "type": "script", "title": "校验文字并编排 Swiss 版式", "progress": 30 },
+    { "id": "render", "type": "script", "title": "使用 Playwright 渲染 PNG", "progress": 78 },
+    { "id": "validate", "type": "script", "title": "检查排版与图片尺寸并交付", "progress": 100 }
+  ],
+  "outputs": [
+    {
+      "name": "card",
+      "title": "Swiss Style 卡片",
+      "type": "png",
+      "extension": "png",
+      "name_template": "{project}_Swiss卡片",
+      "description": "由 guizang-social-card-skill 上游 Swiss 模板真实渲染的 1080 × 1440 PNG。",
+      "size": "按实际生成",
+      "required": true,
+      "preview": "image"
+    }
+  ],
+  "resources": { "estimated_quota": 1 },
+  "extensions": {
+    "execution": {
+      "adapter": "guizang-social-card-skill",
+      "queueKey": "worker:guizang-social-card-skill",
+      "runtime": "node",
+      "demo": {
+        "label": "需接入真实 API",
+        "scope_label": "Demo 模式仅支持示例项目",
+        "description": "当前 Demo 不提供模拟卡片。真实执行需使用 Team 服务端 API、Node Worker、Playwright 与 Chromium；此 Skill 不强制外部模型 API。",
+        "allow_new_tasks": false
+      },
+      "providers": []
+    }
+  },
+  "source": {
+    "kind": "github",
+    "label": "op7418/guizang-social-card-skill",
+    "repositoryUrl": "https://github.com/op7418/guizang-social-card-skill",
+    "branch": "main",
+    "commit": "64d02d435fb092d3b403455a875e842fc8f29b8b",
+    "fileCount": 49,
+    "entryFile": "SKILL.md",
+    "importedAt": "2026-12-24T17:14:00.000+08:00"
+  },
+  "adaptation": {
+    "status": "tested",
+    "runtime": "team-worker",
+    "testedAt": "2026-12-24T18:03:14.000+08:00",
+    "changes": [
+      "首版仅适配文字到单张 Swiss 3:4 PNG，不包含 Live Photo、公众号封面对或网络搜图。",
+      "将上游种子模板封装为服务端 Worker，并接入任务队列、成果入库、授权预览与下载。",
+      "增加输入转义、长度限制、排版校验和 PNG 尺寸校验。",
+      "渲染器与校验器新增 GUIZANG_CHROMIUM_EXECUTABLE 可选配置，允许复用已有 Chrome／Chromium。",
+      "字体下载增加 30 秒超时与本机字体回退，渲染和校验脚本增加 120 秒执行上限。"
+    ]
+  }
+}
