@@ -57,7 +57,7 @@ jobs:
       - name: 检出源码
         uses: actions/checkout@v4
       - name: 使用 Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
           cache: pip
